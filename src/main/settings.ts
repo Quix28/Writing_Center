@@ -1,5 +1,5 @@
 import { app } from 'electron'
-import { readFileSync, writeFileSync } from 'node:fs'
+import { chmodSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 
 export type Settings = {
@@ -25,7 +25,14 @@ export function loadSettings(): Settings {
 
 export function saveSettings(patch: Partial<Settings>): Settings {
   const next = { ...loadSettings(), ...patch }
-  writeFileSync(file(), JSON.stringify(next, null, 2))
+  writeFileSync(file(), JSON.stringify(next, null, 2), { mode: 0o600 })
+  chmodSync(file(), 0o600)
   return next
+}
+
+/** What the renderer may see: everything except the Google OAuth client. */
+export function publicSettings(s: Settings = loadSettings()): Omit<Settings, 'googleClientId' | 'googleClientSecret'> {
+  const { googleClientId, googleClientSecret, ...rest } = s
+  return rest
 }
 
