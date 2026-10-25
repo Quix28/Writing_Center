@@ -1,10 +1,9 @@
 import type { TreeNode, VaultEvent } from '../main/vault'
 import type { Settings } from '../main/settings'
 import type { AiTells, ChatTurn, ClaudeStatus, Edit, Finding, Inspiration } from '../main/claude'
-import type { DetectorResult } from '../main/detector'
 import type { DocMeta, GoogleStatus, TabInfo, DocComment } from '../main/gdocs'
 
-export type { TreeNode, VaultEvent, Settings, ChatTurn, Edit, Finding, Inspiration, DocMeta, ClaudeStatus, GoogleStatus, AiTells, DetectorResult, TabInfo, DocComment }
+export type { TreeNode, VaultEvent, Settings, ChatTurn, Edit, Finding, Inspiration, DocMeta, ClaudeStatus, GoogleStatus, AiTells, TabInfo, DocComment }
 
 type Api = {
   vault: {
@@ -55,10 +54,6 @@ type Api = {
     kill(id: string): Promise<void>
     onData(cb: (d: { id: string; data: string }) => void): () => void
     onExit(cb: (d: { id: string; exitCode: number }) => void): () => void
-  }
-  detector: {
-    status(): Promise<{ installed: boolean; running: boolean; firstRun: boolean }>
-    score(text: string): Promise<DetectorResult>
   }
   files: {
     docx(path: string): Promise<string>

@@ -17,23 +17,6 @@ The app is signed locally (ad-hoc), not notarized by Apple. It runs on the Mac t
 
 On first launch, click **Open a vault folder** and pick any folder of markdown files. An existing Obsidian vault works. The app remembers the choice.
 
-### Local AI detector (optional)
-
-The **AI check** panel shows two separate scores: Claude's reading of how AI-written the prose sounds, and a score from **SlopTotal**, an open-source detector that runs entirely on your Mac.
-
-To install SlopTotal, run this once:
-
-```bash
-zsh scripts/install-detector.sh
-```
-
-- It goes into `~/Library/Application Support/writing-centre/sloptotal`, pinned to commit `adc3116`, using `uv` and Python 3.11.
-- It takes about 0.8 GB of Python packages, plus about 3.8 GB of models downloaded on the first check. That first check takes a few minutes.
-- The app starts the detector only when you run a check:
-  - It listens only on `127.0.0.1`, in the lite profile (about 4 GB of RAM).
-  - It stops after 10 idle minutes, or when you quit.
-  - Your text never leaves the Mac.
-
 ### Connecting Claude and Google
 
 Click the **Claude** or **Google Docs** dot in the status bar (bottom left), or run *Connections* from ⌘P.
@@ -139,7 +122,7 @@ Test-only variables (leave them unset in normal use): `WC_HEADLESS`, `WC_VAULT`,
   - The app starts it through your login shell, so `claude` must work in Terminal.app. Without Claude Code installed the terminal still works; only the chat buttons need it.
   - In this tab Claude can do whatever your own Claude Code may do in that folder, including edits in auto mode if that's your setting.
 - **AI check:** the **AI check** tab, or ⌘P → *AI check*.
-  - Shows two independent scores (Claude and the local detector), a score for each paragraph from both, and highlights coloured by whichever score you pick.
+  - Shows Claude's reading of how AI-written the prose sounds, a score for each paragraph, and highlights each paragraph by its score.
   - Claude also lists the clearest tells, each with **Propose rewrite**.
   - Neither score proves who wrote a text.
 - **Graph:** the **Graph** button or the left bar. It's built from `[[wikilinks]]`; click a note to open it.
@@ -204,8 +187,7 @@ Test-only variables (leave them unset in normal use): `WC_HEADLESS`, `WC_VAULT`,
 | ⌘F find (in the editor and from elsewhere) highlights matches; ⌃Tab / ⌃⇧Tab cycle and wrap, also from the terminal | `test/e2e-phase13-keys.mjs` |
 | Left bar and layout: every view is in the bar; four notes side by side with separate editors that each save their own note; Claude Code dragged from the bar docks under a note, then moves to another pane without restarting; dividers resize; closing a pane's last tab removes it; the layout is restored after a restart. Layout operations (splits, moves, equal sharing, renames, saved-layout validation) | `test/e2e-phase16-layout.mjs` + `test/layout.test.ts` |
 | Every file type is listed; PNG, PDF (built-in viewer), `.docx` (sandboxed) and `.pptx` (slide text) open; unknown types offer the default app; `vault://` refuses paths outside the vault | `test/e2e-phase8-files.mjs` (files generated with macOS tools) |
-| AI check: two separate scores, per-paragraph scores from both, highlights by either source, tells become suggest-mode rewrites | `test/e2e-phase9-aicheck.mjs` (mock detector by default) |
-| **Real** SlopTotal: installed, started by the app on 127.0.0.1, scored a note, and stopped when the app quit | `WC_REAL_DETECTOR=1 node test/e2e-phase9-aicheck.mjs` |
+| AI check: Claude's score, per-paragraph scores, highlights, tells become suggest-mode rewrites | `test/e2e-phase9-aicheck.mjs` |
 | **Real** Assistant as a full Claude Code session (your CLAUDE.md, hooks, skills): Suggest returned a diff; Write streamed clean prose with no "Answer:" prefix | manual headless runs on Haiku |
 | Clawd wanders, hangs, hops, waves, dances and naps when idle; shows every finding (no cap); says "All good!" with a happy animation when there are none | `test/e2e-phase11-clawd.mjs` + pose screenshots |
 | Language: English notes are checked by Harper; Turkish notes get no English suggestions and switch to macOS spellcheck; mixed notes check only English sentences; right-click builds a spelling and edit menu; Claude is told to reply in the note's language | `test/e2e-phase10-language.mjs` + `test/language.test.ts` |
@@ -273,7 +255,7 @@ Test-only variables (leave them unset in normal use): `WC_HEADLESS`, `WC_VAULT`,
   - He reviews only the visible text, without linked notes.
   - If the same sentence appears twice, he points at the first copy.
   - **Apply** waits if another suggestion diff is still open.
-- **AI detection is unreliable.** In testing, a deliberately AI-sounding sentence got only 40/100 from the local detector. Treat both scores as hints.
+- **AI detection is unreliable.** Treat the score as a hint.
 - **Office files:** `.docx` loses images. `.pptx` shows text only, without layout or pictures. Older `.ppt` and `.doc` open only in the default app.
 - **One of your Claude Code plugins** reports a Stop-hook error after each run. The app ignores it, but you might want to check your plugins.
 - **Find inspiration:** quality depends on Claude's web search. If none of the returned items has a URL from the search results, you get an error instead of a list.

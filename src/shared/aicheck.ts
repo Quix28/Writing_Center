@@ -23,16 +23,6 @@ export function findPara(paras: Para[], snippet: string): number {
   return n ? paras.findIndex((p) => norm(p.text).includes(n)) : -1
 }
 
-/** The detector merges short paragraphs and truncates at 500 chars, so match on its first full sentence. */
-export function findDetectorPara(paras: Para[], text: string): number {
-  for (const sentence of text.split(/(?<=[.!?])\s+/)) {
-    if (sentence.trim().length < 20) continue
-    const i = findPara(paras, sentence)
-    if (i >= 0) return i
-  }
-  return findPara(paras, text.slice(0, 60))
-}
-
 export type Band = 'low' | 'mid' | 'high'
 export const band = (score: number): Band => (score >= 60 ? 'high' : score >= 35 ? 'mid' : 'low')
 export const BAND_LABEL: Record<Band, string> = { low: 'Reads human', mid: 'Mixed signals', high: 'Reads AI-generated' }

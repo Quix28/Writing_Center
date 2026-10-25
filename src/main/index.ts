@@ -5,7 +5,6 @@ import { loadSettings, publicSettings, saveSettings, type Settings } from './set
 import * as claude from './claude'
 import * as gdocs from './gdocs'
 import * as files from './files'
-import * as detector from './detector'
 import * as terminal from './terminal'
 
 if (process.env.WC_USER_DATA) app.setPath('userData', process.env.WC_USER_DATA)
@@ -98,8 +97,6 @@ handle('claude:write', (id: string, args) => claude.write(id, args, (text) => wi
 handle('claude:abort', claude.abort)
 handle('claude:inspire', claude.inspire)
 handle('claude:aiTells', claude.aiTells)
-handle('detector:status', detector.status)
-handle('detector:score', detector.score)
 ipcMain.handle('term:start', (e, size: { cols: number; rows: number }, mode?: terminal.StartMode) => terminal.start(e.sender, size, mode))
 handle('term:write', terminal.write)
 handle('term:resize', terminal.resize)

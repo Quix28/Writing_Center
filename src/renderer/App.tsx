@@ -295,7 +295,7 @@ export function App() {
     { label: 'Open graph view', run: () => open('view:graph') },
     { label: 'Toggle file list', run: () => toggleTree() },
     { label: 'Review content (Claude)', run: () => (open('view:review'), setReviewTrigger((n) => n + 1)) },
-    { label: 'AI check: score this note (Claude + local detector)', run: () => (open('view:aicheck'), setAiTrigger((n) => n + 1)) },
+    { label: 'AI check: score this note', run: () => (open('view:aicheck'), setAiTrigger((n) => n + 1)) },
     { label: 'Open writing assistant', run: () => open('view:assistant') },
     { label: 'Open Claude Code', run: () => open('view:claude') },
     ...VIEWS.filter((v) => !['view:graph', 'view:assistant', 'view:claude'].includes(v.tab)).map((v) => ({ label: `Open ${v.label}`, run: () => open(v.tab) })),

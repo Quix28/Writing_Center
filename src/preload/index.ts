@@ -57,10 +57,6 @@ const api = {
     onData: on('term:data'),
     onExit: on('term:exit')
   },
-  detector: {
-    status: invoke('detector:status'),
-    score: invoke('detector:score')
-  },
   files: {
     docx: invoke('files:docx'),
     pptx: invoke('files:pptx'),

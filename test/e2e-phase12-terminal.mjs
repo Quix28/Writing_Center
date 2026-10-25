@@ -1,6 +1,5 @@
 // Headless e2e: Claude Code terminal tab (with a stand-in `claude`), tabs keep their state, AI check highlights every band.
 import { _electron as electron } from 'playwright'
-import { createServer } from 'node:http'
 import { chmodSync, cpSync, mkdirSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import assert from 'node:assert/strict'
@@ -21,18 +20,8 @@ function chmod(p) { chmodSync(p, 0o755) }
 const check = async (name, fn) => { await fn(); console.log('✔', name) }
 
 const claudeApi = await startMock((body) => ({ events: textEvents([JSON.stringify({ overall_score: 10, summary: 'Reads human.', paragraphs: [{ opening: 'I burned the toast again', score: 10 }], tells: [] })], body.model) }))
-const detector = createServer((req, res) => {
-  let raw = ''
-  req.on('data', (c) => (raw += c))
-  req.on('end', () => {
-    res.writeHead(200, { 'content-type': 'application/json' })
-    if (req.url === '/api/engines') return res.end('[]')
-    res.end(JSON.stringify({ paragraphs: [{ index: 0, text: PARA, char_count: 120, score: 12, verdict: 'clean', confidence: 'low' }], overall_score: 12, overall_verdict: 'clean', paragraph_count: 1, ai_paragraph_count: 0 }))
-  })
-})
-await new Promise((r) => detector.listen(0, '127.0.0.1', r))
 
-const env = { ...process.env, WC_VAULT: tmp('vault'), WC_HEADLESS: '1', WC_USER_DATA: tmp('userdata'), WC_CLAUDE_BIN: tmp('bin') + 'claude', ANTHROPIC_BASE_URL: claudeApi.url, ANTHROPIC_API_KEY: 'test-key', WC_DETECTOR_URL: `http://127.0.0.1:${detector.address().port}` }
+const env = { ...process.env, WC_VAULT: tmp('vault'), WC_HEADLESS: '1', WC_USER_DATA: tmp('userdata'), WC_CLAUDE_BIN: tmp('bin') + 'claude', ANTHROPIC_BASE_URL: claudeApi.url, ANTHROPIC_API_KEY: 'test-key' }
 const app = await electron.launch({ ...target, env })
 const page = await app.firstWindow()
 page.on('pageerror', (e) => console.error('pageerror', e))
@@ -107,11 +96,11 @@ await check('switching tabs keeps the terminal session and the Assistant draft',
 await check('AI check highlights paragraphs even when they score low, and survives tab switches', async () => {
   await tab('AI check')
   await page.locator('.aicheck > button.primary').click()
-  await page.locator('.score-card .score-value').nth(1).waitFor()
+  await page.locator('.score-card .score-value').waitFor()
   await page.locator('.cm-ai-low').first().waitFor({ state: 'attached' })
   await tab('Backlinks')
   await tab('AI check')
-  await page.locator('.score-card .score-value').nth(1).waitFor()
+  await page.locator('.score-card .score-value').waitFor()
   await page.locator('.cm-ai-low').first().waitFor({ state: 'attached' })
 })
 
@@ -134,6 +123,5 @@ await check('opened like from Finder (bare PATH), it still finds claude in ~/.lo
 })
 
 claudeApi.close()
-detector.close()
 for (const n of ['vault', 'userdata', 'bin']) rmSync(tmp(n), { recursive: true, force: true })
 console.log('Terminal e2e: all checks passed')
