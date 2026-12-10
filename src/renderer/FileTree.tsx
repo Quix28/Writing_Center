@@ -45,8 +45,13 @@ export function iconFor(node: { name: string; dir?: boolean }, open = false): Ic
   return ({ image: 'image', pdf: 'pdf', docx: 'note', pptx: 'slides', other: 'file' } as const)[fileKind(node.name)]
 }
 
-function Row({ node, depth, ...p }: Props & { node: TreeNode; depth: number }) {
-  const [open, setOpen] = useState(true)
+type Fold = { closed: Set<string>; toggle: (path: string) => void }
+
+const dirPaths = (nodes: TreeNode[]): string[] =>
+  nodes.flatMap((n) => (n.dir ? [n.path, ...dirPaths(n.children ?? [])] : []))
+
+function Row({ node, depth, fold, ...p }: Props & { node: TreeNode; depth: number; fold: Fold }) {
+  const open = !fold.closed.has(node.path)
   const [over, setOver] = useState(false)
   const icon = iconFor(node, open)
   return (
@@ -56,7 +61,7 @@ function Row({ node, depth, ...p }: Props & { node: TreeNode; depth: number }) {
         style={{ paddingLeft: 10 + depth * 14 }}
         draggable
         onDragStart={(e) => e.dataTransfer.setData(DRAG_TYPE, node.path)}
-        onClick={() => (node.dir ? setOpen(!open) : p.onOpen(node.path))}
+        onClick={() => (node.dir ? fold.toggle(node.path) : p.onOpen(node.path))}
         title={node.path}
         {...(node.dir ? dropInto(node.path, p.onMove, setOver) : {})}
       >
@@ -73,13 +78,23 @@ function Row({ node, depth, ...p }: Props & { node: TreeNode; depth: number }) {
           <button title="Move to Trash" aria-label="Move to Trash" onClick={() => p.onDelete(node.path)}><Icon name="trash" size={13} /></button>
         </span>
       </div>
-      {node.dir && open && node.children?.map((c) => <Row key={c.path} {...p} node={c} depth={depth + 1} />)}
+      {node.dir && open && node.children?.map((c) => <Row key={c.path} {...p} fold={fold} node={c} depth={depth + 1} />)}
     </>
   )
 }
 
 export function FileTree(p: Props & { vaultName: string; onPickVault: () => void }) {
   const [over, setOver] = useState(false)
+  const [closed, setClosed] = useState<Set<string>>(new Set())
+  const fold: Fold = {
+    closed,
+    toggle: (path) =>
+      setClosed((prev) => {
+        const next = new Set(prev)
+        if (!next.delete(path)) next.add(path)
+        return next
+      })
+  }
   return (
     <nav className="tree" aria-label="Vault files">
       <div className="vault-head">
@@ -93,9 +108,11 @@ export function FileTree(p: Props & { vaultName: string; onPickVault: () => void
         <button onClick={() => p.onNew('', true)} title="New folder"><Icon name="newFolder" size={14} /> Folder</button>
         <button onClick={p.onNewCanvas} title="New canvas (mind map)"><Icon name="canvas" size={14} /> Canvas</button>
         <button onClick={p.onGraph} title="Graph of wikilinks"><Icon name="graph" size={14} /> Graph</button>
+        <button onClick={() => setClosed(new Set())} title="Expand all folders"><Icon name="folderOpen" size={14} /> Expand all</button>
+        <button onClick={() => setClosed(new Set(dirPaths(p.nodes)))} title="Collapse all folders"><Icon name="folder" size={14} /> Collapse all</button>
       </div>
       <div className={`tree-list ${over ? 'drop-target' : ''}`} {...dropInto('', p.onMove, setOver)}>
-        {p.nodes.length ? p.nodes.map((n) => <Row key={n.path} {...p} node={n} depth={0} />) : <p className="muted empty-hint">This vault is empty. Create your first note above.</p>}
+        {p.nodes.length ? p.nodes.map((n) => <Row key={n.path} {...p} fold={fold} node={n} depth={0} />) : <p className="muted empty-hint">This vault is empty. Create your first note above.</p>}
       </div>
     </nav>
   )
