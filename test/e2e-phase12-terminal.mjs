@@ -70,6 +70,19 @@ await check('typing goes to Claude; "Ask about this note" mentions the open note
   await page.waitForFunction(() => document.querySelector('.claude-term .xterm-rows').innerText.includes('got: @Essay.md'))
 })
 
+await check('a file dropped from the tree goes in as its full, escaped path', async () => {
+  writeFileSync(tmp('vault') + 'My Photo.png', '')
+  await page.evaluate(() => {
+    const dataTransfer = new DataTransfer()
+    dataTransfer.setData('application/x-vault-path', 'My Photo.png')
+    const target = document.querySelector('.claude-term .xterm')
+    for (const type of ['dragover', 'drop']) target.dispatchEvent(new DragEvent(type, { dataTransfer, bubbles: true, cancelable: true }))
+  })
+  await page.keyboard.press('Enter')
+  await page.waitForFunction(() => document.querySelector('.claude-term .xterm-rows').innerText.replace(/\n/g, '').includes('My\\ Photo.png'))
+  assert((await screen()).replace(/[\s\\]+/g, '').includes(tmp('vault').replace(/\s+/g, '')), 'absolute path')
+})
+
 await check('buttons insert nothing while Claude Code shows a prompt or menu', async () => {
   await page.locator('.claude-term .xterm').click()
   await page.keyboard.type('menu')

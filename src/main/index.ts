@@ -82,6 +82,7 @@ handle('files:docx', files.docxHtml)
 handle('files:pptx', files.pptxOutline)
 handle('files:open', files.openExternal)
 handle('files:reveal', files.reveal)
+handle('files:absolute', vault.pathFor)
 handle('settings:get', () => publicSettings())
 /** The renderer may change only these; the vault changes through the native folder picker, auth through Connections. */
 handle('settings:set', (patch: Partial<Settings>) => {

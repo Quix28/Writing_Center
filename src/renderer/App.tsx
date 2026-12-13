@@ -425,7 +425,7 @@ export function App() {
       if (at) focusTab(at.id, t)
     },
     onResize: (id, sizes) => setLayout(resize(layoutRef.current, id, sizes)),
-    ownsFileDrop: (t) => t.endsWith('.canvas')
+    ownsFileDrop: (t) => t.endsWith('.canvas') || t === 'view:claude'
   }
 
   return (

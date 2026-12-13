@@ -6,5 +6,8 @@ export const clean = (s: string) => s.replace(/\r\n?/g, '\n').replace(/[\x00-\x0
 
 export const oneLine = (s: string) => clean(s).replace(/[\n\t]+/g, ' ')
 
+/** A path the way Terminal.app types a dropped file: shell characters backslash-escaped. */
+export const shellPath = (p: string) => oneLine(p).replace(/[^\w\-.,:/@+=%]/g, '\\$&')
+
 /** Bracketed paste: the terminal treats the text as one pasted block instead of typed lines. */
 export const paste = (text: string) => `\x1b[200~${clean(text)}\x1b[201~`

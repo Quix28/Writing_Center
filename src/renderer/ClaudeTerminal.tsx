@@ -4,7 +4,8 @@ import { FitAddon } from '@xterm/addon-fit'
 import '@xterm/xterm/css/xterm.css'
 import { api, errorText } from './api'
 import { getView } from './Editor'
-import { oneLine, paste } from '../shared/terminalText'
+import { oneLine, paste, shellPath } from '../shared/terminalText'
+import { DRAG_TYPE } from './FileTree'
 
 const THEME = {
   background: '#16181b', foreground: '#e6e3dc', cursor: '#9bb8d8', cursorAccent: '#16181b', selectionBackground: '#33465c',
@@ -117,8 +118,20 @@ export function ClaudeTerminal({ visible, activePath }: { visible: boolean; acti
     insert(`From ${oneLine(activePath ?? 'the open note')}:\n"""\n${view.state.sliceDoc(sel.from, sel.to)}\n"""\n`)
   }
 
+  /** Files dropped from Finder or the file tree go in as paths, like any terminal; Claude Code attaches images. */
+  const dropFiles = async (e: React.DragEvent) => {
+    e.preventDefault()
+    const vaultPath = e.dataTransfer.getData(DRAG_TYPE)
+    const paths = vaultPath ? [await api.files.absolute(vaultPath)] : [...e.dataTransfer.files].map(api.files.pathOf).filter(Boolean)
+    if (paths.length) insert(paths.map(shellPath).join(' ') + ' ')
+  }
+
   return (
-    <div className="claude-term">
+    <div
+      className="claude-term"
+      onDragOver={(e) => (e.dataTransfer.types.includes('Files') || e.dataTransfer.types.includes(DRAG_TYPE)) && e.preventDefault()}
+      onDrop={dropFiles}
+    >
       <div className="term-bar">
         <button onClick={askAboutNote} disabled={!activePath || state !== 'running'} title="Mention the open note in your message">Ask about this note</button>
         <button onClick={sendSelection} disabled={state !== 'running'} title="Paste the text selected in the editor into your message">Send selection</button>

@@ -60,6 +60,9 @@ type Api = {
     pptx(path: string): Promise<{ slide: number; lines: string[] }[]>
     open(path: string): Promise<void>
     reveal(path: string): Promise<void>
+    absolute(path: string): Promise<string>
+    /** Full path of a file dragged in from Finder ('' for one that isn't on disk). */
+    pathOf(file: File): string
   }
   settings: {
     get(): Promise<Settings>

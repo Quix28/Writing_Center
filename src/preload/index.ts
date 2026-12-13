@@ -1,4 +1,4 @@
-import { contextBridge, ipcRenderer } from 'electron'
+import { contextBridge, ipcRenderer, webUtils } from 'electron'
 
 const invoke = (channel: string) => (...args: unknown[]) => ipcRenderer.invoke(channel, ...args)
 const on = (channel: string) => (cb: (payload: any) => void) => {
@@ -61,7 +61,9 @@ const api = {
     docx: invoke('files:docx'),
     pptx: invoke('files:pptx'),
     open: invoke('files:open'),
-    reveal: invoke('files:reveal')
+    reveal: invoke('files:reveal'),
+    absolute: invoke('files:absolute'),
+    pathOf: (file: File) => webUtils.getPathForFile(file)
   },
   settings: {
     get: invoke('settings:get'),
