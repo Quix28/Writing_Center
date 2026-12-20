@@ -128,3 +128,16 @@
 .clawd.mode-idle .sprite { transform-origin: 50% 100%; animation: clawd-idle 2.2s ease-in-out infinite; }
 @keyframes clawd-idle { 50% { transform: translateY(-0.6px) scale(1.02, 0.98); } }
 .clawd.unplaced { transition: none; }
+
+/* held and thrown (desktop-pet style): no walking transition, legs dangle, claws flail */
+.clawd.mode-held, .clawd.mode-thrown { transition: none; }
+.clawd-body { touch-action: none; }
+.clawd.mode-held .clawd-body { cursor: grabbing; }
+.clawd.mode-held .legs, .clawd.mode-thrown .legs { transform: translateY(0.8px); }
+.clawd.mode-held .claw-l, .clawd.mode-thrown .claw-l { animation: clawd-tap 0.12s steps(2) infinite alternate; }
+.clawd.mode-held .claw-r, .clawd.mode-thrown .claw-r { animation: clawd-tap 0.12s steps(2) infinite alternate-reverse; }
+.clawd.mode-held .mouth, .clawd.mode-thrown .mouth { opacity: 1; }
+
+/* land: squash on touchdown, then spring back */
+.clawd.mode-land .sprite { transform-origin: 50% 100%; animation: clawd-land 0.45s ease-out 1; }
+@keyframes clawd-land { 0% { transform: scale(1.18, 0.78); } 60% { transform: scale(0.95, 1.06); } 100% { transform: scale(1); } }

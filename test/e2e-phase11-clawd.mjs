@@ -48,11 +48,34 @@ await check('no findings: Clawd says All good, smiles and hops with a heart', as
   await page.waitForFunction(() => document.querySelector('.clawd').classList.contains('mode-idle'), null, { timeout: 5000 })
 })
 
+await check('Clawd can be picked up, swung and thrown, and lands on the floor without a review', async () => {
+  const requests = mock.requests.length
+  const box = await page.locator('.clawd-body').boundingBox()
+  await page.mouse.move(box.x + box.width / 2, box.y + 4)
+  await page.mouse.down()
+  await page.mouse.move(box.x - 100, box.y - 200, { steps: 8 })
+  await page.waitForFunction(() => document.querySelector('.clawd').classList.contains('mode-held'))
+  let swung = false
+  for (let i = 0; i < 6 && !swung; i++) {
+    await page.mouse.move(box.x + (i % 2 ? 60 : -160), box.y - 200, { steps: 3 })
+    swung = /rotate\((?!0rad)/.test(await page.locator('.clawd-body').getAttribute('style') ?? '')
+  }
+  assert(swung, 'body swings while held')
+  await page.mouse.move(box.x + 100, box.y - 260, { steps: 4 })
+  await page.mouse.up()
+  await page.waitForFunction(() => /mode-(thrown|land)/.test(document.querySelector('.clawd').className))
+  await page.waitForFunction(() => /mode-(land|idle)/.test(document.querySelector('.clawd').className), null, { timeout: 8000 })
+  const { y, floor } = await page.locator('.clawd').evaluate((e) => ({ y: new DOMMatrix(getComputedStyle(e).transform).f, floor: e.parentElement.clientHeight - 48 - 24 }))
+  assert(Math.abs(y - floor) < 2, `landed at ${y}, floor ${floor}`)
+  assert.equal(mock.requests.length, requests, 'dragging is not a click')
+  assert.equal(await page.locator('.clawd-bubble', { hasText: 'rest my claws' }).count(), 0)
+})
+
 await check('idle Clawd keeps doing different things (walk, hang, hop, wave, dance, look)', async () => {
   const seen = new Set()
   for (let i = 0; i < 100 && seen.size < 3; i++) {
     const m = (await page.locator('.clawd').getAttribute('class')).match(/mode-(\w+)/)[1]
-    if (!['idle', 'typing', 'happy'].includes(m)) seen.add(m)
+    if (!['idle', 'typing', 'happy', 'land'].includes(m)) seen.add(m)
     await page.waitForTimeout(500)
   }
   console.log('  seen:', [...seen].join(', '))

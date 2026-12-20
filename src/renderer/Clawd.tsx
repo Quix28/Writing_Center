@@ -1,11 +1,12 @@
-import { useCallback, useEffect, useRef, useState, type MouseEvent } from 'react'
+import { useCallback, useEffect, useRef, useState, type MouseEvent, type PointerEvent } from 'react'
 import { api, errorText, type Finding } from './api'
 import { toast } from './ui'
 import { getView, typingListeners } from './Editor'
 import { setSpans } from './cm/spans'
 import { inReview, isWriting, propose } from './cm/suggest'
+import { fly, swing, throwVelocity, type Body, type Sample } from '../shared/clawdPhysics'
 
-type Mode = 'idle' | 'typing' | 'walking' | 'pointing' | 'thinking' | 'hanging' | Trick | 'sleep' | 'happy'
+type Mode = 'idle' | 'typing' | 'walking' | 'pointing' | 'thinking' | 'hanging' | Trick | 'sleep' | 'happy' | 'held' | 'thrown' | 'land'
 /** Little idle tricks, each a short CSS animation, after which Clawd settles back to idle. */
 type Trick = 'hop' | 'wave' | 'dance' | 'look'
 const TRICK_MS: Record<Trick, number> = { hop: 1000, wave: 1700, dance: 2200, look: 2000 }
@@ -22,6 +23,11 @@ const QUIET_BEFORE_WANDER_MS = 10_000
 const WANDER_EVERY_MS = [5_000, 10_000] as const
 const SLEEP_AFTER_MS = 90_000
 const HAPPY_MS = 2600
+/** Like a desktop pet, he is picked up by the scruff: the pointer holds the top middle of his shell. */
+const GRAB_X = SIZE / 2
+const GRAB_Y = 4
+const DRAG_START_PX = 5
+const LAND_MS = 450
 const reducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
 /** Original pixel-art crab on a 16×13 grid. Groups are animated from clawd.css. */
@@ -76,6 +82,16 @@ export function Clawd({ path, onInspire, autoReview = true }: { path: string; on
   const spot = spots[index]
   const spotsRef = useRef(spots)
   spotsRef.current = spots
+  const [angle, setAngle] = useState(0)
+  const sim = useRef({
+    phase: null as null | 'held' | 'thrown',
+    body: { x: 0, y: 0, vx: 0, vy: 0, angle: 0, spin: 0 } as Body,
+    pointer: { x: 0, y: 0 },
+    samples: [] as Sample[],
+    down: null as null | { x: number; y: number },
+    dragged: false,
+    frame: 0
+  })
 
   const say = (text: string) => {
     setNote(text)
@@ -248,6 +264,8 @@ export function Clawd({ path, onInspire, autoReview = true }: { path: string; on
   }, [hangSpot, wanderSpot, home, walkTo, trick])
 
   useEffect(() => {
+    sim.current.phase = null
+    setAngle(0)
     setSpots([])
     setPos(home())
     setMode('idle')
@@ -258,6 +276,7 @@ export function Clawd({ path, onInspire, autoReview = true }: { path: string; on
     const view = getView()
     if (!view) return
     const follow = () => {
+      if (sim.current.phase) return
       if (!spot) {
         setMode((m) => (m === 'hanging' ? 'idle' : m))
         return setPos(home())
@@ -275,6 +294,88 @@ export function Clawd({ path, onInspire, autoReview = true }: { path: string; on
       ro.disconnect()
     }
   }, [spot, place, home])
+
+  const areaRect = () => host.current?.parentElement?.getBoundingClientRect()
+
+  /** One animation loop for both phases; it stops itself once he has landed or been reset. */
+  const tick = useCallback((last: number) => (now: number) => {
+    const s = sim.current
+    const a = host.current?.parentElement?.getBoundingClientRect()
+    if (!s.phase || !a) return
+    const dt = Math.min((now - last) / 1000, 1 / 30)
+    const box = { width: a.width - SIZE, floor: a.height - SIZE - 24 }
+    if (s.phase === 'held') {
+      const x = Math.min(Math.max(s.pointer.x - GRAB_X, 0), box.width)
+      const y = Math.min(Math.max(s.pointer.y - GRAB_Y, 0), box.floor)
+      const vx = dt > 0 ? 0.3 * ((x - s.body.x) / dt) + 0.7 * s.body.vx : s.body.vx
+      const [angle, spin] = reducedMotion() || dt <= 0 ? [0, 0] : swing(s.body.angle, s.body.spin, (vx - s.body.vx) / dt, dt)
+      s.body = { x, y, vx, vy: 0, angle, spin }
+    } else {
+      const { body, landed } = fly(s.body, box, dt)
+      s.body = body
+      if (landed) {
+        s.phase = null
+        setAngle(0)
+        setPos({ x: body.x, y: body.y, flip: posRef.current?.flip ?? false })
+        setMode('land')
+        setTimeout(() => setMode((m) => (m === 'land' ? 'idle' : m)), LAND_MS)
+        return
+      }
+    }
+    const flip = s.body.vx < -40 ? true : s.body.vx > 40 ? false : (posRef.current?.flip ?? false)
+    setPos({ x: s.body.x, y: s.body.y, flip })
+    setAngle(s.body.angle)
+    s.frame = requestAnimationFrame(tick(now))
+  }, [])
+
+  useEffect(() => () => cancelAnimationFrame(sim.current.frame), [])
+
+  const pointerDown = (e: PointerEvent) => {
+    const s = sim.current
+    s.dragged = false
+    if (e.button !== 0 || spotsRef.current.length || modeRef.current === 'thinking') return
+    s.down = { x: e.clientX, y: e.clientY }
+    e.currentTarget.setPointerCapture(e.pointerId)
+  }
+
+  const pointerMove = (e: PointerEvent) => {
+    const s = sim.current
+    const a = areaRect()
+    if (!s.down || !a) return
+    if (!s.dragged) {
+      if (Math.hypot(e.clientX - s.down.x, e.clientY - s.down.y) < DRAG_START_PX) return
+      s.dragged = true
+      const at = posRef.current ?? { x: 0, y: 0 }
+      s.body = { x: at.x, y: at.y, vx: 0, vy: 0, angle: 0, spin: 0 }
+      s.samples = []
+      lastTyped.current = Date.now()
+      setMode('held')
+      // Caught mid-flight, the loop is already running and just switches phase.
+      const running = s.phase
+      s.phase = 'held'
+      if (!running) s.frame = requestAnimationFrame(tick(performance.now()))
+    }
+    s.pointer = { x: e.clientX - a.left, y: e.clientY - a.top }
+    s.samples = [...s.samples.slice(-9), { ...s.pointer, t: e.timeStamp / 1000 }]
+  }
+
+  const pointerUp = (e: PointerEvent) => {
+    const s = sim.current
+    if (!s.down) return
+    s.down = null
+    if (!s.dragged) return
+    lastTyped.current = Date.now()
+    if (reducedMotion()) {
+      s.phase = null
+      setAngle(0)
+      return setMode('idle')
+    }
+    const v = throwVelocity(s.samples, e.timeStamp / 1000)
+    s.body = { ...s.body, vx: v.x, vy: v.y }
+    s.phase = 'thrown'
+    setMode('thrown')
+    if (Math.hypot(v.x, v.y) > 1500) say('Wheee!')
+  }
 
   const apply = () => {
     const view = getView()
@@ -298,11 +399,17 @@ export function Clawd({ path, onInspire, autoReview = true }: { path: string; on
         className="clawd-body"
         tabIndex={-1}
         onMouseDown={noFocus}
+        onPointerDown={pointerDown}
+        onPointerMove={pointerMove}
+        onPointerUp={pointerUp}
+        onPointerCancel={pointerUp}
+        style={angle ? { transform: `rotate(${-angle}rad)`, transformOrigin: `${GRAB_X}px ${GRAB_Y}px` } : undefined}
         onClick={() => {
+          if (sim.current.dragged) return
           lastTyped.current = Date.now()
           review(true)
         }}
-        title={autoReview ? "Clawd: click for a quick review of what's on screen" : "Clawd: click for a review of what's on screen (automatic reviews are off to save your plan's limits)"}
+        title={autoReview ? "Clawd: click for a quick review of what's on screen, or drag to pick him up and throw him" : "Clawd: click for a review of what's on screen (automatic reviews are off to save your plan's limits), or drag to pick him up and throw him"}
         aria-label={`Clawd is ${mode}. Click for a review.`}
       >
         <Sprite />
