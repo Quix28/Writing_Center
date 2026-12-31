@@ -2,6 +2,7 @@ import { useState, type DragEvent } from 'react'
 import type { TreeNode } from './api'
 import { Icon, type IconName } from './icons'
 import { fileKind } from './FileViewer'
+import { Timer, timerRunning } from './Timer'
 
 type Props = {
   nodes: TreeNode[]
@@ -86,6 +87,7 @@ function Row({ node, depth, fold, ...p }: Props & { node: TreeNode; depth: numbe
 export function FileTree(p: Props & { vaultName: string; onPickVault: () => void }) {
   const [over, setOver] = useState(false)
   const [closed, setClosed] = useState<Set<string>>(new Set())
+  const [timerOn, setTimerOn] = useState(timerRunning)
   const fold: Fold = {
     closed,
     toggle: (path) =>
@@ -110,10 +112,12 @@ export function FileTree(p: Props & { vaultName: string; onPickVault: () => void
         <button onClick={p.onGraph} title="Graph of wikilinks"><Icon name="graph" size={14} /> Graph</button>
         <button onClick={() => setClosed(new Set())} title="Expand all folders"><Icon name="folderOpen" size={14} /> Expand all</button>
         <button onClick={() => setClosed(new Set(dirPaths(p.nodes)))} title="Collapse all folders"><Icon name="folder" size={14} /> Collapse all</button>
+        <button className="wide" onClick={() => setTimerOn(!timerOn)} aria-pressed={timerOn} title="Show or hide the writing timer"><Icon name="timer" size={14} /> Timer</button>
       </div>
       <div className={`tree-list ${over ? 'drop-target' : ''}`} {...dropInto('', p.onMove, setOver)}>
         {p.nodes.length ? p.nodes.map((n) => <Row key={n.path} {...p} fold={fold} node={n} depth={0} />) : <p className="muted empty-hint">This vault is empty. Create your first note above.</p>}
       </div>
+      {timerOn && <Timer />}
     </nav>
   )
 }

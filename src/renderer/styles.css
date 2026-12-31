@@ -363,3 +363,11 @@ details.option { display: block; }
 .gcomment blockquote { margin: 0; padding-left: 8px; border-left: 2px solid var(--border); font: italic 13.5px/1.5 var(--page); color: var(--text-2); cursor: pointer; }
 .gcomment p { margin: 0; line-height: 1.5; }
 .gcomment-reply { margin-left: 10px; padding-left: 8px; border-left: 2px solid var(--border-soft); }
+.tree-toolbar .wide { grid-column: span 2; }
+.tree-toolbar button[aria-pressed=true] { color: var(--accent); border-color: var(--accent); }
+.timer { display: flex; align-items: center; gap: 4px; padding: 8px 10px; border-top: 1px solid var(--border-soft); font-size: 12.5px; }
+.timer-clock { font-variant-numeric: tabular-nums; font-size: 15px; font-weight: 600; min-width: 46px; color: var(--text-2); }
+.timer.running .timer-clock { color: var(--accent); }
+.timer-minutes { display: flex; align-items: center; gap: 4px; color: var(--muted); flex: 1; }
+.timer-minutes input { width: 40px; padding: 3px 4px; }
+.timer button { font-size: 12px; padding: 3px 6px; }

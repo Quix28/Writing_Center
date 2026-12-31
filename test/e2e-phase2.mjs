@@ -108,5 +108,27 @@ await check('graph view builds nodes and edges from wikilinks', async () => {
   await page.locator('.tab.active', { hasText: 'Ideas' }).waitFor()
 })
 
+await check('writing timer counts down, pauses, resets and rings when done', async () => {
+  // A stand-in for the system notification, so the test never shows a real one.
+  await page.evaluate(() => (window.Notification = class { constructor(_t, o) { window.rang = o.body } }))
+  await page.locator('.tree-toolbar button', { hasText: 'Timer' }).click()
+  const clock = page.locator('.timer-clock')
+  assert.equal(await clock.textContent(), '25:00')
+  await page.locator('.timer button', { hasText: 'Start' }).click()
+  await page.waitForFunction(() => document.querySelector('.timer-clock').textContent === '24:59')
+  await page.locator('.timer button', { hasText: 'Pause' }).click()
+  const paused = await clock.textContent()
+  await page.waitForTimeout(1200)
+  assert.equal(await clock.textContent(), paused)
+  await page.locator('.timer button', { hasText: 'Reset' }).click()
+  assert.equal(await clock.textContent(), '25:00')
+  await page.locator('.timer-minutes input').fill('0.05')
+  assert.equal(await clock.textContent(), '0:03')
+  await page.locator('.timer button', { hasText: 'Start' }).click()
+  await page.locator('.toast', { hasText: "Time's up!" }).waitFor({ timeout: 6000 })
+  assert.match(await page.evaluate(() => window.rang), /timer is done/)
+  assert.equal(await page.locator('.timer button', { hasText: 'Start' }).count(), 1)
+})
+
 await app.close()
 console.log('Phase 2 e2e: all checks passed')
