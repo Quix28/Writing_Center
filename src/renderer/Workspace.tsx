@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type DragEvent as ReactDragEvent, type ReactNode } from 'react'
 import { DRAG_TYPE } from './FileTree'
 import { Icon, type IconName } from './icons'
+import { MiniTimer } from './Timer'
 import { isView, type Node, type Pane, type Tab, type Zone } from './layout'
 
 /** Drag payload for tabs and ribbon views; file-tree rows use DRAG_TYPE. Both carry a tab name. */
@@ -242,6 +243,7 @@ export function Ribbon(p: { items: RibbonItem[]; visible: (t: Tab) => boolean; o
         </button>
       ))}
       <span className="ribbon-spacer" />
+      {!p.treeOpen && <MiniTimer onOpen={p.onTree} />}
       <button onClick={p.onPalette} aria-label="Command palette" title="Command palette (⌘P)"><Icon name="command" /></button>
       <button onClick={p.onConnections} aria-label="Connections" title="Connections: Claude and Google sign-in"><Icon name="plug" /></button>
     </nav>

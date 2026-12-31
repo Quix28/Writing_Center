@@ -2,7 +2,7 @@ import { useState, type DragEvent } from 'react'
 import type { TreeNode } from './api'
 import { Icon, type IconName } from './icons'
 import { fileKind } from './FileViewer'
-import { Timer, timerRunning } from './Timer'
+import { Timer, timerStarted } from './Timer'
 
 type Props = {
   nodes: TreeNode[]
@@ -87,7 +87,7 @@ function Row({ node, depth, fold, ...p }: Props & { node: TreeNode; depth: numbe
 export function FileTree(p: Props & { vaultName: string; onPickVault: () => void }) {
   const [over, setOver] = useState(false)
   const [closed, setClosed] = useState<Set<string>>(new Set())
-  const [timerOn, setTimerOn] = useState(timerRunning)
+  const [timerOn, setTimerOn] = useState(timerStarted)
   const fold: Fold = {
     closed,
     toggle: (path) =>

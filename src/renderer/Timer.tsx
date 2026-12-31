@@ -1,10 +1,13 @@
 import { useEffect, useReducer } from 'react'
 import { toast } from './ui'
+import { Icon } from './icons'
 
 /** A writing timer. Its state lives outside React so it keeps running while the file list is hidden. */
 const timer = { minutes: 25, left: 25 * 60_000, endsAt: 0, alarm: undefined as ReturnType<typeof setTimeout> | undefined }
 
 export const timerRunning = () => timer.endsAt > 0
+/** Running, or paused partway through. */
+export const timerStarted = () => timerRunning() || timer.left < timer.minutes * 60_000
 const remaining = () => (timer.endsAt ? Math.max(timer.endsAt - Date.now(), 0) : timer.left)
 const clock = (ms: number) => {
   const s = Math.ceil(ms / 1000)
@@ -31,12 +34,29 @@ function ring() {
   new Notification('Writing Centre', { body: `Your ${timer.minutes} minute timer is done.` })
 }
 
-export function Timer() {
+function useTick() {
   const [, tick] = useReducer((n: number) => n + 1, 0)
   useEffect(() => {
     const id = setInterval(tick, 250)
     return () => clearInterval(id)
   }, [])
+  return tick
+}
+
+/** The timer in the thin left bar while the file list is closed; only once it has been started. */
+export function MiniTimer({ onOpen }: { onOpen: () => void }) {
+  useTick()
+  if (!timerStarted()) return null
+  return (
+    <button className={`ribbon-timer ${timerRunning() ? 'running' : ''}`} onClick={onOpen} aria-label="Timer" title={timerRunning() ? 'Timer running: click to show the file list' : 'Timer paused: click to show the file list'}>
+      <Icon name="timer" size={14} />
+      <span>{clock(remaining())}</span>
+    </button>
+  )
+}
+
+export function Timer() {
+  const tick = useTick()
   const act = (f: () => void) => () => {
     f()
     tick()

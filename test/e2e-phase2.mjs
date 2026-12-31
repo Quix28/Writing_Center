@@ -108,7 +108,7 @@ await check('graph view builds nodes and edges from wikilinks', async () => {
   await page.locator('.tab.active', { hasText: 'Ideas' }).waitFor()
 })
 
-await check('writing timer counts down, pauses, resets and rings when done', async () => {
+await check('writing timer counts down, shows in the left bar when the file list is closed, pauses, resets and rings', async () => {
   // A stand-in for the system notification, so the test never shows a real one.
   await page.evaluate(() => (window.Notification = class { constructor(_t, o) { window.rang = o.body } }))
   await page.locator('.tree-toolbar button', { hasText: 'Timer' }).click()
@@ -116,6 +116,11 @@ await check('writing timer counts down, pauses, resets and rings when done', asy
   assert.equal(await clock.textContent(), '25:00')
   await page.locator('.timer button', { hasText: 'Start' }).click()
   await page.waitForFunction(() => document.querySelector('.timer-clock').textContent === '24:59')
+  await page.locator('.ribbon button[aria-label=Files]').click()
+  await page.locator('.ribbon-timer.running', { hasText: /24:5\d/ }).waitFor()
+  await page.locator('.ribbon-timer').click()
+  await page.locator('.timer-clock').waitFor()
+  assert.equal(await page.locator('.ribbon-timer').count(), 0, 'only in the left bar while the file list is closed')
   await page.locator('.timer button', { hasText: 'Pause' }).click()
   const paused = await clock.textContent()
   await page.waitForTimeout(1200)

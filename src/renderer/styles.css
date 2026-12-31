@@ -371,3 +371,5 @@ details.option { display: block; }
 .timer-minutes { display: flex; align-items: center; gap: 4px; color: var(--muted); flex: 1; }
 .timer-minutes input { width: 40px; padding: 3px 4px; }
 .timer button { font-size: 12px; padding: 3px 6px; }
+.ribbon button.ribbon-timer { width: 40px; height: auto; padding: 4px 0; flex-direction: column; gap: 2px; font-size: 10px; font-variant-numeric: tabular-nums; }
+.ribbon button.ribbon-timer.running { color: var(--accent); }
